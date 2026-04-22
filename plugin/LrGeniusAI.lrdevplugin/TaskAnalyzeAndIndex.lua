@@ -2,7 +2,7 @@
 -- Unified task for analyzing photos with AI metadata and indexing them.
 -- Combines the old TaskAnalyzeImage and TaskManageIndex into one streamlined workflow.
 
-
+require "SkillProvider"
 ---
 -- Shows the main configuration dialog for analyze and index task.
 -- @param ctx The LrFunctionContext for the dialog.
@@ -48,6 +48,16 @@ local function showAnalyzeAndIndexDialog(ctx)
     props:addObserver('selectedPrompt', function(properties, key, newValue)
         properties.prompts[properties.prompt] = newValue
     end)
+    
+    props:addObserver('selectedSkill', function(properties, key, newValue)
+        properties.skillDescription = ""
+        for _, skill in ipairs(skills) do
+            if skill.name == newValue then
+                properties.skillDescription = skill.description
+                break
+            end
+        end
+    end)
 
     props.generateKeywords = prefs.generateKeywords ~= false
     props.generateCaption = prefs.generateCaption ~= false
@@ -60,6 +70,22 @@ local function showAnalyzeAndIndexDialog(ctx)
     props.bilingualKeywords = prefs.bilingualKeywords or false
     props.keywordSecondaryLanguage = prefs.keywordSecondaryLanguage or Defaults.defaultKeywordSecondaryLanguage
 
+    -- Skill selection
+       props.selectedSkill = prefs.selectedSkill or ""
+       props.skillItems = {}
+       table.insert(props.skillItems, {title = "None", value = ""})
+       
+       -- Load skills for UI (filtered by compatibility)
+       local skills = SkillProvider.filterByScopeAndCompatibility("metadata", "LrGeniusAI")
+       for _, skill in ipairs(skills) do
+           table.insert(props.skillItems, {
+               title = skill.name,
+               value = skill.name
+            })
+       end
+       
+       props.skillDescription = ""
+    
     -- AI Model selection (unified across providers)
     props.modelKey = prefs.modelKey -- format: "provider::model"
     props.language = prefs.generateLanguage or "English"
@@ -332,7 +358,58 @@ local function showAnalyzeAndIndexDialog(ctx)
                         },
                     },
                 },
-            }, -- end Metadata tab
+                
+                -- SKILLS SECTION
+                f:group_box {
+                    title = LOC "$$$/LrGeniusAI/Skills/SkillSelector=Skill",
+                    fill_horizontal = 1,
+                    f:row {
+                        f:static_text {
+                            title = LOC "$$$/LrGeniusAI/Skills/UseSkill=Use specialized skill:",
+                            width = share 'labelWidth',
+                         },
+                        f:popup_menu {
+                            value = bind 'selectedSkill',
+                            items = bind 'skillItems',
+                            width = 300,
+                         },
+                     },
+                    f:row {
+                        f:static_text {
+                            title = bind 'skillDescription',
+                            width = 500,
+                            wraps = true,
+                            size = "small",
+                         },
+                     },
+                    f:row {
+                        f:push_button {
+                            title = LOC "$$$/LrGeniusAI/Skills/Refresh=Refresh Skill List",
+                            action = function()
+                                local skills = SkillProvider.refresh()
+                                local filteredSkills = SkillProvider.filterByScopeAndCompatibility("metadata", "LrGeniusAI")
+                                props.skillItems = {}
+                                table.insert(props.skillItems, {title = "None", value = ""})
+                                for _, skill in ipairs(filteredSkills) do
+                                    table.insert(props.skillItems, {
+                                        title = skill.name,
+                                        value = skill.name
+                                     })
+                                end
+                                props.selectedSkill = ""
+                                props.skillDescription = ""
+                            end,
+                         },
+                        f:static_text {
+                            title = LOC "$$$/LrGeniusAI/Skills/DirectoryHint=Skills stored in: ~/.agents/skills/",
+                            width = 500,
+                            wraps = true,
+                            size = "small",
+                            text_color = LrColor(0.3, 0.3, 0.8),
+                          },
+                      },
+                 },
+             }, -- end Metadata tab
 
             --------------------------------------------------------
             -- CONTEXT & SAVE TAB
@@ -462,6 +539,7 @@ local function showAnalyzeAndIndexDialog(ctx)
         prefs.topLevelKeyword = props.topLevelKeyword
         prefs.bilingualKeywords = props.bilingualKeywords
         prefs.keywordSecondaryLanguage = props.keywordSecondaryLanguage
+        prefs.selectedSkill = props.selectedSkill
 
         -- Keep track of used top-level keywords
         if props.useTopLevelKeyword and not Util.table_contains(prefs.knownTopLevelKeywords, props.topLevelKeyword) then
@@ -609,7 +687,8 @@ LrTasks.startAsyncTask(function()
             prompt = props.selectedPrompt,
             bilingual_keywords = props.bilingualKeywords,
             keyword_secondary_language = props.keywordSecondaryLanguage,
-        }
+            skill_name = props.selectedSkill,
+         }
         if props.enableVertexAI and prefs and not Util.nilOrEmpty(prefs.vertexProjectId) then
             options.vertex_project_id = prefs.vertexProjectId:gsub("^%s*(.-)%s*$", "%1")
             options.vertex_location = (prefs.vertexLocation and prefs.vertexLocation:gsub("^%s*(.-)%s*$", "%1")) or

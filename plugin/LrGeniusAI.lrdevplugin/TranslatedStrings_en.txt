@@ -589,3 +589,12 @@
 "$$$/LrGeniusAI/Util/LogfileCopyFailed" = "Logfile copy failed"
 "$$$/LrGeniusAI/common/Close" = "Close"
 "$$$/LrGeniusAI/common/Refresh" = "Refresh"
+
+-- Skills feature UI strings
+"$$$/LrGeniusAI/Skills/SkillSelector" = "Skill"
+"$$$/LrGeniusAI/Skills/UseSkill" = "Use specialized skill:"
+"$$$/LrGeniusAI/Skills/Refresh" = "Refresh Skill List"
+"$$$/LrGeniusAI/Skills/DirectoryHint" = "Skills stored in: ~/.agents/skills/"
+"$$$/LrGeniusAI/Skills/NoSkills" = "No skills found"
+"$$$/LrGeniusAI/Skills/ErrorLoading" = "Error loading skills: ^1"
+"$$$/LrGeniusAI/Skills/DirectoryNotFound" = "Skills directory not found"

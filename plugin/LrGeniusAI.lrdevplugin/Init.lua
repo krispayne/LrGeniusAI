@@ -164,7 +164,16 @@ if _G.prefs.lmstudioBaseUrl == nil then
 end
 
 if _G.prefs.backendServerUrl == nil or _G.prefs.backendServerUrl == "" then
-    _G.prefs.backendServerUrl = Defaults.defaultBackendServerUrl
+     _G.prefs.backendServerUrl = Defaults.defaultBackendServerUrl
+end
+
+-- Skill directory for SKILLS.md support
+if _G.prefs.skillDirectory == nil then
+     _G.prefs.skillDirectory = Defaults.defaultSkillDirectory
+end
+
+if _G.prefs.selectedSkill == nil then
+     _G.prefs.selectedSkill = ""
 end
 
 if _G.prefs.periodicalUpdateCheck == nil then
